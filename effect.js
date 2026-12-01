@@ -6,55 +6,76 @@ $(window).load(function(){
 $('document').ready(function(){
 	var balloonsFlying = false;
 	var wishShown = false;
+	var storyPlaying = false;
 
 	var wishRows = [
-		['#b1', '#b2', '#b3', '#b4', '#b5'],
-		['#b6', '#b7', '#b8', '#b9', '#b10', null, '#b11', '#b12', '#b13'],
-		['#b14', '#b15', '#b16', '#b17', '#b18', '#b19', '#b20', '#b21'],
-		['#b22', '#b23', '#b24', '#b25', '#b26']
+		['#b1', '#b2', '#b3', '#b4', '#b5', '#b6', '#b7', '#b8'],
+		['#b9', '#b10', '#b11', '#b12', '#b13']
 	];
+
+	function positionCakeAndMessage(anchorBottom) {
+		var winW = $(window).width();
+		var winH = $(window).height();
+		var isDesktop = winW >= 768;
+		var scale = isDesktop ? 1 : 0.68;
+		var flameOffset = Math.round(113 * scale);
+		var scrollTop = $(window).scrollTop();
+		var $cakeCover = $('.cake-cover');
+
+		if (!$cakeCover.length) {
+			return;
+		}
+
+		var cakeCoverTop = $cakeCover.offset().top - scrollTop;
+		var cakeCoverBottom = cakeCoverTop + $cakeCover.outerHeight();
+		var idealCakeTop = Math.round(anchorBottom + (isDesktop ? 12 : 2) - cakeCoverTop - flameOffset);
+		var safeBottom = winH - 76;
+		var badgeReserve = 78;
+		var maxCakeTop = Math.round(safeBottom - badgeReserve - cakeCoverTop - 300 * scale);
+		var cakeTop = Math.min(idealCakeTop, maxCakeTop);
+		var minCakeTop = Math.round((isDesktop ? 160 : 120) - cakeCoverTop - flameOffset);
+		cakeTop = Math.max(minCakeTop, cakeTop);
+
+		$('.cake').css('top', cakeTop + 'px');
+
+		var nameTop = cakeTop + Math.round(300 * scale) + 8;
+		$('.birthday-name').css('top', nameTop + 'px');
+
+		var msgMarginTop = Math.max(16, Math.round(anchorBottom + 14 - cakeCoverBottom));
+		$('.message').css('margin-top', msgMarginTop + 'px');
+	}
+
+	function getBannerBottom() {
+		var $bannar = $('.bannar');
+		var scrollTop = $(window).scrollTop();
+		return $bannar.length ? ($bannar.offset().top + $bannar.outerHeight() - scrollTop) : 150;
+	}
 
 	function layoutWishBalloons(duration) {
 		var winW = $(window).width();
 		var winH = $(window).height();
 		var isDesktop = winW >= 768;
-		var bw = isDesktop ? 50 : Math.max(32, Math.floor((winW - 24) / 9.2));
+		var bw = isDesktop ? 60 : Math.max(36, Math.floor((winW - 24) / 8.6));
 		var bh = Math.round(bw * 275 / 150);
-		var fontSize = isDesktop ? 26 : Math.max(16, Math.round(bw * 0.52));
-		var colStep = isDesktop ? bw + 6 : bw + 2;
-		var gapWidth = Math.round(colStep * 0.45);
-		var rowStep = Math.round(bh * 0.6);
+		var fontSize = isDesktop ? 32 : Math.max(18, Math.round(bw * 0.52));
+		var colStep = isDesktop ? bw + 8 : bw + 2;
+		var rowStep = Math.round(bh * (isDesktop ? 0.58 : 0.54));
 
-		var $bannar = $('.bannar');
-		var scrollTop = $(window).scrollTop();
-		var bannerBottom = $bannar.length ? ($bannar.offset().top + $bannar.outerHeight() - scrollTop) : 180;
+		var bannerBottom = getBannerBottom();
 		var totalWishH = (wishRows.length - 1) * rowStep + bh;
-		var maxStartTop = Math.max(60, Math.round(winH * 0.66 - totalWishH));
-		var startTop = Math.min(Math.max(65, Math.round(bannerBottom - 15)), maxStartTop);
+		var maxStartTop = Math.max(isDesktop ? 64 : 52, Math.round(winH * 0.56 - totalWishH));
+		var startTop = Math.min(Math.max(isDesktop ? 68 : 54, Math.round(bannerBottom + 4)), maxStartTop);
 
 		$('.balloons h2').css('font-size', fontSize + 'px');
 
 		for (var r = 0; r < wishRows.length; r++) {
 			var row = wishRows[r];
-			var rowWidth = 0;
-			for (var c = 0; c < row.length; c++) {
-				if (row[c] === null) {
-					rowWidth += gapWidth;
-				} else {
-					rowWidth += (c === row.length - 1) ? bw : colStep;
-				}
-			}
-
+			var rowWidth = (row.length - 1) * colStep + bw;
 			var cursorX = Math.round((winW - rowWidth) / 2);
 			var targetTop = startTop + r * rowStep;
 
 			for (var c = 0; c < row.length; c++) {
-				var selector = row[c];
-				if (selector === null) {
-					cursorX += gapWidth;
-					continue;
-				}
-				var $b = $(selector);
+				var $b = $(row[c]);
 				if (duration > 0) {
 					$b.stop(true, false).animate({
 						top: targetTop,
@@ -75,21 +96,14 @@ $('document').ready(function(){
 		}
 
 		var wishBottom = startTop + totalWishH;
-		var $cakeCover = $('.cake-cover');
-		if ($cakeCover.length) {
-			var cakeCoverTop = $cakeCover.offset().top - scrollTop;
-			var cakeCoverBottom = cakeCoverTop + $cakeCover.outerHeight();
-			var cakeTop = Math.max(0, Math.round(wishBottom - cakeCoverTop - 105));
-			$('.cake').css('top', cakeTop + 'px');
-
-			var msgMarginTop = Math.max(20, Math.round(wishBottom - cakeCoverBottom + 18));
-			$('.message').css('margin-top', msgMarginTop + 'px');
-		}
+		positionCakeAndMessage(wishBottom);
 	}
 
 	$(window).resize(function(){
 		if (wishShown) {
 			layoutWishBalloons(400);
+		} else {
+			positionCakeAndMessage(getBannerBottom() + 24);
 		}
 	});
 
@@ -108,14 +122,16 @@ $('document').ready(function(){
 
 	$('#play').click(function(){
 		var audio = $('.song')[0];
-		audio.play();
+		var playPromise = audio.play();
+		if (playPromise && typeof playPromise.catch === 'function') {
+			playPromise.catch(function(){});
+		}
 		$('#bulb_yellow').addClass('bulb-glow-yellow-after');
 		$('#bulb_red').addClass('bulb-glow-red-after');
 		$('#bulb_blue').addClass('bulb-glow-blue-after');
 		$('#bulb_green').addClass('bulb-glow-green-after');
 		$('#bulb_pink').addClass('bulb-glow-pink-after');
 		$('#bulb_orange').addClass('bulb-glow-orange-after');
-		$('body').css('background-color', '#FFF');
 		$('body').addClass('peach-after');
 		$(this).fadeOut('slow').delay(6000).promise().done(function(){
 			$('#bannar_coming').fadeIn('slow');
@@ -133,8 +149,8 @@ $('document').ready(function(){
 		if (!balloonsFlying) {
 			return;
 		}
-		var maxLeft = Math.max(100, $(window).width() - 100);
-		var maxBottom = Math.max(220, $(window).height() - 200);
+		var maxLeft = Math.max(40, $(window).width() - ($balloon.outerWidth() || 100));
+		var maxBottom = Math.max(200, $(window).height() - 200);
 		var randLeft = maxLeft * Math.random();
 		var randBottom = maxBottom * Math.random();
 		var duration = 7000 + 4000 * Math.random();
@@ -164,6 +180,9 @@ $('document').ready(function(){
 	});
 
 	$('#cake_fadein').click(function(){
+		if (!wishShown) {
+			positionCakeAndMessage(getBannerBottom() + 24);
+		}
 		$('.cake').fadeIn('slow');
 		$(this).fadeOut('slow').delay(3000).promise().done(function(){
 			$('#light_candle').fadeIn('slow');
@@ -177,6 +196,44 @@ $('document').ready(function(){
 		});
 	});
 
+	function launchCelebration(count) {
+		var $fx = $('#celebration_fx');
+		if (!$fx.length) {
+			return;
+		}
+		var colors = ['#F2B300', '#FF6B8B', '#8377E4', '#20CFB4', '#C4515C', '#99C96A'];
+		for (var i = 0; i < count; i++) {
+			var isHeart = (i % 3 === 0);
+			var color = colors[i % colors.length];
+			var leftPct = (Math.random() * 96).toFixed(1);
+			var durationSec = (3.4 + Math.random() * 2.4).toFixed(2);
+			var delaySec = (Math.random() * 1.6).toFixed(2);
+			var driftPx = Math.round((Math.random() - 0.5) * 90) + 'px';
+
+			var $el = $('<span></span>')
+				.addClass(isHeart ? 'confetti-heart' : 'confetti-piece')
+				.css({
+					left: leftPct + '%',
+					'animation-duration': durationSec + 's',
+					'animation-delay': delaySec + 's'
+				});
+			$el[0].style.setProperty('--drift', driftPx);
+
+			if (isHeart) {
+				$el.html('&hearts;').css('color', color);
+			} else {
+				$el.css('background-color', color);
+			}
+
+			$fx.append($el);
+			(function($item, ms){
+				setTimeout(function(){
+					$item.remove();
+				}, ms);
+			})($el, Math.round((parseFloat(durationSec) + parseFloat(delaySec)) * 1000) + 200);
+		}
+	}
+
 	$('#wish_message').click(function(){
 		balloonsFlying = false;
 		wishShown = true;
@@ -188,30 +245,55 @@ $('document').ready(function(){
 		});
 
 		layoutWishBalloons(600);
-		$('.balloons').css('opacity', '0.9');
-		$('.balloons h2').fadeIn(3000);
+		launchCelebration(36);
+		$('.balloons').css('opacity', '0.92');
+		$('.balloons h2').fadeIn(2500);
+		$('.birthday-name').delay(600).fadeIn('slow');
 		$(this).fadeOut('slow').delay(3000).promise().done(function(){
 			$('#story').fadeIn('slow');
 		});
 	});
 
 	$('#story').click(function(){
+		if (storyPlaying) {
+			return;
+		}
+		storyPlaying = true;
+
+		var $btn = $(this);
 		var $messages = $('.message p');
 		var totalMessages = $messages.length;
+		var $progress = $('.message-progress span');
+
+		$messages.stop(true, true).hide();
+		$progress.css('width', '0%');
 
 		function showMessage(idx) {
 			if (idx >= totalMessages) {
-				$('.cake').fadeIn('fast');
+				$('.message').fadeOut('slow', function(){
+					$('.sender-signature').show();
+					$('.cake, .birthday-name').fadeIn('slow');
+					launchCelebration(28);
+					$btn.html('Baca Pesan Lagi &#128140;').fadeIn('slow');
+					storyPlaying = false;
+				});
 				return;
 			}
-			var holdMs = (idx === totalMessages - 1) ? 2500 : 1200;
-			$messages.eq(idx).fadeIn('slow').delay(holdMs).fadeOut('slow', function(){
+			var $msg = $messages.eq(idx);
+			var textLen = $.trim($msg.text()).length;
+			var holdMs = (idx === totalMessages - 1)
+				? 3500
+				: Math.min(3400, Math.max(1500, 900 + textLen * 42));
+			var pct = Math.round(((idx + 1) / totalMessages) * 100);
+			$progress.css('width', pct + '%');
+
+			$msg.fadeIn('slow').delay(holdMs).fadeOut('slow', function(){
 				showMessage(idx + 1);
 			});
 		}
 
-		$(this).fadeOut('slow');
-		$('.cake').fadeOut('fast').promise().done(function(){
+		$btn.fadeOut('slow');
+		$('.cake, .birthday-name').fadeOut('fast').promise().done(function(){
 			if (wishShown) {
 				layoutWishBalloons(0);
 			}
