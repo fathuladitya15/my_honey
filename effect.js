@@ -7,6 +7,46 @@ $('document').ready(function(){
 	var balloonsFlying = false;
 	var wishShown = false;
 	var storyPlaying = false;
+	var wakeLockSentinel = null;
+	var keepAwakeWanted = false;
+
+	function requestWakeLock() {
+		if (!('wakeLock' in navigator) || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') {
+			return;
+		}
+		if (wakeLockSentinel) {
+			return;
+		}
+		try {
+			navigator.wakeLock.request('screen').then(function(sentinel){
+				wakeLockSentinel = sentinel;
+				if (sentinel && typeof sentinel.addEventListener === 'function') {
+					sentinel.addEventListener('release', function(){
+						wakeLockSentinel = null;
+					});
+				}
+			}).catch(function(){});
+		} catch (e) {}
+	}
+
+	function requestFullscreenSafe() {
+		var el = document.documentElement;
+		var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+		if (typeof fn === 'function') {
+			try {
+				var res = fn.call(el);
+				if (res && typeof res.catch === 'function') {
+					res.catch(function(){});
+				}
+			} catch (e) {}
+		}
+	}
+
+	document.addEventListener('visibilitychange', function(){
+		if (keepAwakeWanted && document.visibilityState === 'visible') {
+			requestWakeLock();
+		}
+	});
 
 	var wishRows = [
 		['#b1', '#b2', '#b3', '#b4', '#b5', '#b6', '#b7', '#b8'],
@@ -29,7 +69,7 @@ $('document').ready(function(){
 		var cakeCoverTop = $cakeCover.offset().top - scrollTop;
 		var cakeCoverBottom = cakeCoverTop + $cakeCover.outerHeight();
 		var idealCakeTop = Math.round(anchorBottom + (isDesktop ? 12 : 2) - cakeCoverTop - flameOffset);
-		var safeBottom = winH - 76;
+		var safeBottom = winH - (isDesktop ? 76 : 92);
 		var badgeReserve = 78;
 		var maxCakeTop = Math.round(safeBottom - badgeReserve - cakeCoverTop - 300 * scale);
 		var cakeTop = Math.min(idealCakeTop, maxCakeTop);
@@ -108,6 +148,9 @@ $('document').ready(function(){
 	});
 
 	$('#turn_on').click(function(){
+		keepAwakeWanted = true;
+		requestWakeLock();
+		requestFullscreenSafe();
 		$('#bulb_yellow').addClass('bulb-glow-yellow');
 		$('#bulb_red').addClass('bulb-glow-red');
 		$('#bulb_blue').addClass('bulb-glow-blue');
@@ -121,6 +164,7 @@ $('document').ready(function(){
 	});
 
 	$('#play').click(function(){
+		requestWakeLock();
 		var audio = $('.song')[0];
 		var playPromise = audio.play();
 		if (playPromise && typeof playPromise.catch === 'function') {
@@ -255,6 +299,7 @@ $('document').ready(function(){
 	});
 
 	$('#story').click(function(){
+		requestWakeLock();
 		if (storyPlaying) {
 			return;
 		}
